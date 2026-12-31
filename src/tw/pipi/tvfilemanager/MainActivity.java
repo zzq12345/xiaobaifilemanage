@@ -635,8 +635,45 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         return d;
     }
 
+    java.util.Map<String, Drawable> apkIconCache = new java.util.HashMap<>();
+    java.util.Set<String> apkIconLoading = new java.util.HashSet<>();
+    java.util.Set<String> apkIconFailed = new java.util.HashSet<>();
+    Drawable apkIconDrawable(File f) {
+        String key = f.getAbsolutePath() + "|" + f.length() + "|" + f.lastModified();
+        Drawable cached = apkIconCache.get(key);
+        if (cached != null) return cached;
+        if (!apkIconLoading.contains(key) && !apkIconFailed.contains(key)) {
+            apkIconLoading.add(key);
+            executor.execute(() -> {
+                Drawable icon = null;
+                try {
+                    android.content.pm.PackageManager pm = getPackageManager();
+                    android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(f.getAbsolutePath(), 0);
+                    if (pi != null && pi.applicationInfo != null) {
+                        pi.applicationInfo.sourceDir = f.getAbsolutePath();
+                        pi.applicationInfo.publicSourceDir = f.getAbsolutePath();
+                        icon = pi.applicationInfo.loadIcon(pm);
+                    }
+                } catch (Exception ignored) {}
+                final Drawable loaded = icon;
+                handler.post(() -> {
+                    apkIconLoading.remove(key);
+                    if (loaded != null) {
+                        apkIconCache.put(key, loaded);
+                        if (gridView != null) gridView.invalidateViews();
+                        if (listView != null) listView.invalidateViews();
+                    } else {
+                        apkIconFailed.add(key);
+                    }
+                });
+            });
+        }
+        return fileIconDrawable(f);
+    }
+
     Drawable itemIcon(Item it) {
         if (it.drawable != null) return it.drawable;
+        if (it.file != null && Util.isApk(it.file)) return apkIconDrawable(it.file);
         if (it.file != null) return fileIconDrawable(it.file);
         if (it.icon != null && it.icon.startsWith("@")) {
             int id = resId(it.icon.substring(1));
