@@ -35,7 +35,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xiaobai-file-manager-apk
-          path: 小白文件管理器-3.3.2.apk
+          path: 小白文件管理器-*.apk
           if-no-files-found: error
 
       - name: Upload build log
