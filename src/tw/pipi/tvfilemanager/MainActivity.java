@@ -1987,6 +1987,11 @@ public class MainActivity extends Activity implements Servers.Callback, Download
             boolean inDir = screen.equals("dir") && currentDir != null;
             if (inDir) {
                 menu.add(menuItem("menu_new_folder", "新建文件夹", this::newFolderDialog));
+                menu.add(menuItem("air_upload", "上传文件（手机扫码）", () -> {
+                    try { if (!Servers.httpRunning()) Servers.startHttp(this); }
+                    catch (Exception e) { toast("启动失败：" + e.getMessage()); return; }
+                    go(this::showUpload);
+                }));
             }
             if (inDir && !selecting && !clipboard.isEmpty()) {
                 menu.add(menuItem("menu_paste", "粘贴(" + clipboard.size() + "个)", () -> pasteHere()));
