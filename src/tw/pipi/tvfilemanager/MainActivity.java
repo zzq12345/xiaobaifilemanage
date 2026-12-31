@@ -572,13 +572,18 @@ public class MainActivity extends Activity implements Servers.Callback, Download
             }
         };
         menuTip.addView(menuIcon, new LinearLayout.LayoutParams(sx(30), sx(30)));
-        menuTipView = stext("点击菜单进行更多操作", 34, 0xFF78A5FE);
+        menuTipView = stext("菜单（新建/删除/修改）", 36, Color.WHITE);
         LinearLayout.LayoutParams menuTipLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         menuTipLp.leftMargin = sx(20);
         menuTip.addView(menuTipView, menuTipLp);
         menuTip.setClickable(true);
         menuTip.setFocusable(true);
+        menuTip.setPadding(sx(28), sx(10), sx(28), sx(10));
+        GradientDrawable menuBg = new GradientDrawable();
+        menuBg.setColor(0xFF0B91FF);
+        menuBg.setCornerRadius(sx(28));
+        menuTip.setBackground(menuBg);
         menuTip.setOnClickListener(v -> contextMenu());
         bar.addView(menuTip);
         bar.setVisibility(View.GONE);
@@ -1647,7 +1652,7 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         boardLp.topMargin = sx(110); // marginTop230 from screen top, below 120 action bar
         root.addView(board, boardLp);
 
-        TextView version = stext("v3.3.1", 30, 0xFFA9D5FF);
+        TextView version = stext("v3.3.6", 30, 0xFFA9D5FF);
         FrameLayout.LayoutParams verLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.RIGHT);
@@ -1853,7 +1858,8 @@ public class MainActivity extends Activity implements Servers.Callback, Download
                     hasAllFilesAccess() ? null : this::promptAllFilesAccess));
         }
         gridColumns = 6;
-        setScreen("dir", dir.getName().isEmpty() ? dir.getAbsolutePath() : dir.getName(),
+        boolean isRoot = dir.getAbsolutePath().equals(Util.externalRoot().getAbsolutePath());
+        setScreen("dir", isRoot ? "" : (dir.getName().isEmpty() ? dir.getAbsolutePath() : dir.getName()),
                 dir.getAbsolutePath(), list, true);
     }
 
@@ -2026,6 +2032,8 @@ public class MainActivity extends Activity implements Servers.Callback, Download
             boolean inDir = screen.equals("dir") && currentDir != null;
             if (inDir) {
                 menu.add(menuItem("menu_new_folder", "新建文件夹", this::newFolderDialog));
+                menu.add(menuItem("menu_new_folder", "新建文件", this::newFileDialog));
+                menu.add(menuItem("main_all", "文件夹管理（新建/删除/修改）", this::folderManageDialog));
                 menu.add(menuItem("air_upload", "上传文件（手机扫码）", () -> {
                     try { if (!Servers.httpRunning()) Servers.startHttp(this); }
                     catch (Exception e) { toast("启动失败：" + e.getMessage()); return; }
@@ -2662,6 +2670,56 @@ public class MainActivity extends Activity implements Servers.Callback, Download
             toast(d.mkdirs() || d.exists() ? "创建成功" : "创建失败（可能无写入权限）");
             refresh();
         });
+    }
+
+    void newFileDialog() {
+        File base = currentDir != null ? currentDir : Util.externalRoot();
+        inputDialog("新建文件", "请输入文件名称（如 note.txt）", "", false, name -> {
+            if (name.isEmpty()) { toast("请输入文件名称"); return; }
+            if (name.contains("/")) { toast("名称无效"); return; }
+            File f = new File(base, name);
+            if (f.exists()) { toast("已存在同名文件"); return; }
+            try {
+                toast(f.createNewFile() ? "创建成功" : "创建失败（可能无写入权限）");
+            } catch (Exception e) {
+                toast("创建失败：" + e.getMessage());
+            }
+            refresh();
+        });
+    }
+
+    void folderManageDialog() {
+        File dir = currentDir != null ? currentDir : Util.externalRoot();
+        boolean isRoot = dir.getAbsolutePath().equals(Util.externalRoot().getAbsolutePath())
+                || dir.getParentFile() == null;
+        String[] items = {"新建文件夹", "新建文件", "修改当前文件夹名称", "删除当前文件夹"};
+        new AlertDialog.Builder(this)
+                .setTitle("文件夹管理：" + (isRoot ? "本机存储" : dir.getName()))
+                .setItems(items, (d, w) -> {
+                    if (w == 0) newFolderDialog();
+                    else if (w == 1) newFileDialog();
+                    else if (isRoot) toast("本机存储根目录不能修改或删除");
+                    else if (w == 2) {
+                        inputDialog("修改文件夹名称", "请输入新名称", dir.getName(), false, name -> {
+                            if (name.isEmpty() || name.contains("/")) { toast("名称无效"); return; }
+                            File dst = new File(dir.getParentFile(), name);
+                            if (dst.exists()) { toast("已存在同名文件夹"); return; }
+                            if (dir.renameTo(dst)) { toast("修改成功"); replace(() -> showDir(dst)); }
+                            else toast("修改失败");
+                        });
+                    } else {
+                        confirmDialog("删除文件夹", "确定删除当前文件夹「" + dir.getName() + "」及里面全部内容？", () -> {
+                            File parent = dir.getParentFile();
+                            runAsync("正在删除", cancelled -> Util.deleteRecursive(dir) ? 1 : 0, ok -> {
+                                toast(ok > 0 ? "已删除" : "删除失败");
+                                if (ok > 0 && parent != null) replace(() -> showDir(parent));
+                                else refresh();
+                            });
+                        });
+                    }
+                })
+                .setNegativeButton("取消", null)
+                .show();
     }
 
     void showProperties(File f) {
@@ -5019,7 +5077,7 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         FrameLayout setting = moreTile(0xFF23C1DD, "more_set", "设置", () -> go(this::showSettings));
         row1.addView(setting);
         FrameLayout update = moreTile(0xFF1CCC7C, "more_upd", "更新", () ->
-                infoDialog("检查更新", "当前版本 v3.3.1\n已是最新版本。"));
+                infoDialog("检查更新", "当前版本 v3.3.6\n已是最新版本。"));
         LinearLayout.LayoutParams updLp = (LinearLayout.LayoutParams) update.getLayoutParams();
         updLp.leftMargin = sx(8);
         update.setLayoutParams(updLp);
@@ -5141,7 +5199,7 @@ public class MainActivity extends Activity implements Servers.Callback, Download
 
     void showAbout() {
         infoDialog("关于小白文件管理器",
-                "版本：v3.3.1\n"
+                "版本：v3.3.6\n"
                 + "支持：Android 9（API 28）及以上，含 Android TV\n\n"
                 + "本应用为根据原 APK 功能清单进行的干净重写："
                 + "未复制原应用代码、图片与品牌资源，未包含原广告/推送/统计 SDK。\n\n"
