@@ -1983,6 +1983,9 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         if (explorer) {
             List<File> targets = menuTargets();
             boolean inDir = screen.equals("dir") && currentDir != null;
+            if (inDir) {
+                menu.add(menuItem("menu_new_folder", "新建文件夹", this::newFolderDialog));
+            }
             if (inDir && !selecting && !clipboard.isEmpty()) {
                 menu.add(menuItem("menu_paste", "粘贴(" + clipboard.size() + "个)", () -> pasteHere()));
             }
@@ -2042,7 +2045,6 @@ public class MainActivity extends Activity implements Servers.Callback, Download
                 }));
             }
             if (inDir) {
-                menu.add(menuItem("menu_new_folder", "新建文件夹", this::newFolderDialog));
                 if (pickFolderPurpose != null) {
                     menu.add(menuItem("menu_select", "选择当前文件夹", () -> {
                         prefs.edit().putString(pickFolderPurpose, currentDir.getAbsolutePath()).apply();
