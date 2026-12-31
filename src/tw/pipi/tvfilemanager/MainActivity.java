@@ -2611,8 +2611,9 @@ public class MainActivity extends Activity implements Servers.Callback, Download
 
     void newFolderDialog() {
         File base = currentDir != null ? currentDir : Util.externalRoot();
-        inputDialog("新建文件夹", "文件夹名称", "新建文件夹", false, name -> {
-            if (name.isEmpty() || name.contains("/")) { toast("名称无效"); return; }
+        inputDialog("新建文件夹", "请输入文件夹名称", "", false, name -> {
+            if (name.isEmpty()) { toast("请输入文件夹名称"); return; }
+            if (name.contains("/")) { toast("名称无效"); return; }
             File d = new File(base, name);
             toast(d.mkdirs() || d.exists() ? "创建成功" : "创建失败（可能无写入权限）");
             refresh();
