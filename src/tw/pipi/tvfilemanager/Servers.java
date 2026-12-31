@@ -241,6 +241,16 @@ public class Servers {
                     + "<form method='post' enctype='multipart/form-data' action='/upload?code=" + code + "'>"
                     + "<input type='file' name='file' multiple style='font-size:18px'><br><br>"
                     + "<button style='font-size:20px;padding:12px 32px'>上传</button></form>"
+                    + "<form id='folderForm' method='post' enctype='multipart/form-data' action='/upload?code=" + code + "'>"
+                    + "<input type='file' id='folderInput' webkitdirectory directory multiple style='font-size:18px'><br><br>"
+                    + "<button style='font-size:20px;padding:12px 32px'>上传整个文件夹</button></form>"
+                    + "<script>document.getElementById('folderForm').addEventListener('submit',function(e){"
+                    + "var inp=document.getElementById('folderInput');if(!inp.files.length)return;"
+                    + "e.preventDefault();var fd=new FormData();"
+                    + "for(var i=0;i<inp.files.length;i++){var f=inp.files[i];"
+                    + "fd.append('file',f,f.webkitRelativePath||f.name);}"
+                    + "fetch(this.action,{method:'POST',body:fd}).then(function(r){return r.text();})"
+                    + ".then(function(t){document.body.innerHTML=t;});});</script>"
                     + "<hr><h2>⬇️ 远程下载</h2><p>把 http/https 文件链接提交到电视下载：</p>"
                     + "<form method='post' action='/download-task?code=" + code + "'>"
                     + "<input name='url' placeholder='https://…' style='width:90%;font-size:18px;padding:10px'><br><br>"
@@ -305,7 +315,17 @@ public class Servers {
                 OutputStream fileOut = null;
                 File dst = null;
                 if (filename != null && !filename.isEmpty()) {
-                    dst = Util.uniqueFile(Util.uploadDir(ctx), Util.sanitize(filename));
+                    String rel = filename.replace('\\', '/');
+                    File dir = Util.uploadDir(ctx);
+                    int slash = rel.lastIndexOf('/');
+                    if (slash > 0) {
+                        for (String seg : rel.substring(0, slash).split("/")) {
+                            if (!seg.isEmpty() && !seg.equals(".") && !seg.equals(".."))
+                                dir = new File(dir, Util.sanitize(seg));
+                        }
+                        dir.mkdirs();
+                    }
+                    dst = Util.uniqueFile(dir, Util.sanitize(rel));
                     fileOut = new BufferedOutputStream(new FileOutputStream(dst));
                 }
                 // Stream until delimiter (KMP-style rolling match)
