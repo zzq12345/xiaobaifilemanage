@@ -36,6 +36,11 @@ for dex in ../dex/*.dex; do cp "$dex" .; done
 zip -q unsigned.apk ./*.dex
 cd ../..
 "$BT/zipalign" -f 4 build/out/unsigned.apk build/out/aligned.apk
+# Fixed signing key (signing/release.keystore.b64) so CI builds can overlay-install.
+# Only generate a throwaway keystore when neither the fixed key nor a local one exists.
+if [ ! -f release.keystore ] && [ -f signing/release.keystore.b64 ]; then
+  base64 -d signing/release.keystore.b64 > release.keystore
+fi
 if [ ! -f release.keystore ]; then
   "$JAVA_HOME/bin/keytool" -genkeypair -v -keystore release.keystore \
     -alias tvfilemanager -keyalg RSA -keysize 2048 -validity 10000 \

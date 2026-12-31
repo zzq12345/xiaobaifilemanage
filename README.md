@@ -151,8 +151,7 @@ export ANDROID_HOME=/path/to/android-sdk
 ```
 
 脚本使用 aapt2 + javac + d8 手工构建（无 Gradle/AndroidX 依赖），
-首次运行会自动生成 `release.keystore` 并签名输出 `TVFileManager-3.3.0.apk`。
-注意：自生成密钥与交付 APK 的签名不同，如需覆盖升级请保留同一 keystore。
+使用固定签名（`signing/release.keystore.b64`，构建时解码为 `release.keystore`），CI 每次构建签名一致、可覆盖安装；第一次安装固定签名版需先备份并卸载旧版一次，之后即可直接覆盖升级。
 
 ## 开源依赖
 
