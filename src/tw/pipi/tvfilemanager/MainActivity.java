@@ -1525,7 +1525,7 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         midLp.leftMargin = sx(8);
         board.addView(mid, midLp);
 
-        FrameLayout all = tile(0xFFA763FF, 468, 664, () -> go(this::showVolumes));
+        FrameLayout all = tile(0xFFA763FF, 468, 664, () -> go(() -> showDir(Util.externalRoot())));
         LinearLayout allCol = new LinearLayout(this);
         allCol.setOrientation(LinearLayout.VERTICAL);
         allCol.setPadding(sx(37), sx(37), sx(37), sx(37));
@@ -4906,7 +4906,7 @@ public class MainActivity extends Activity implements Servers.Callback, Download
                 "下载文件时, 默认保存地址：" + Util.downloadDir(this).getAbsolutePath(), null, false, () -> {
             pickFolderPurpose = "download_dir";
             toast("请选择文件夹，然后按菜单键选择当前文件夹");
-            go(this::showVolumes);
+            go(() -> showDir(Util.externalRoot()));
         }));
         col.addView(settingDivider());
         col.addView(settingRow("清除关联", "点击清除默认关联打开方式", null, false, () -> {
