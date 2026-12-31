@@ -1778,7 +1778,9 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         return (a, b) -> {
             if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
             if (sort.equals("date")) return Long.compare(b.lastModified(), a.lastModified());
+            if (sort.equals("date_asc")) return Long.compare(a.lastModified(), b.lastModified());
             if (sort.equals("size")) return Long.compare(b.length(), a.length());
+            if (sort.equals("name_desc")) return b.getName().compareToIgnoreCase(a.getName());
             return a.getName().compareToIgnoreCase(b.getName());
         };
     }
@@ -2033,11 +2035,7 @@ public class MainActivity extends Activity implements Servers.Callback, Download
                 menu.add(menuItem("menu_info", "文件属性", () -> showProperties(f)));
             }
             menu.add(menuItem("menu_rescan", "重新扫描", () -> { pendingSelection = focusedIndex; refresh(); }));
-            boolean dateSort = prefs.getString("sort_mode", "name").equals("date");
-            menu.add(menuItem("menu_sort", dateSort ? "名称排序" : "日期排序", () -> {
-                prefs.edit().putString("sort_mode", dateSort ? "name" : "date").apply();
-                pendingSelection = focusedIndex; refresh();
-            }));
+            menu.add(menuItem("menu_sort", "排序方式", this::sortDialog));
             if (selecting) {
                 menu.add(menuItem("menu_cancel", "退出多选", () -> {
                     selecting = false; selected.clear();
@@ -2236,11 +2234,12 @@ public class MainActivity extends Activity implements Servers.Callback, Download
     }
 
     void sortDialog() {
-        String[] labels = {"名称排序", "日期排序（新到旧）", "大小排序（大到小）"};
-        String[] values = {"name", "date", "size"};
+        String[] labels = {"名称排序（A→Z）", "名称排序（Z→A）", "时间排序（新→旧）", "时间排序（旧→新）", "大小排序（大→小）"};
+        String[] values = {"name", "name_desc", "date", "date_asc", "size"};
         new AlertDialog.Builder(this).setTitle("排序方式").setItems(labels, (d, w) -> {
             prefs.edit().putString("sort_mode", values[w]).apply();
-            refresh();
+            toast(labels[w]);
+            pendingSelection = focusedIndex; refresh();
         }).show();
     }
 
