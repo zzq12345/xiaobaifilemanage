@@ -2404,6 +2404,14 @@ public class MainActivity extends Activity implements Servers.Callback, Download
             msg.append("\n无法解析此安装包，可能已损坏");
         }
         final String pkgName = pkg;
+        // Already installed: overwrite directly, no prompt dialog
+        if (pkgName != null) {
+            try {
+                pm.getPackageInfo(pkgName, 0);
+                installApk(f, pkgName);
+                return;
+            } catch (PackageManager.NameNotFoundException ignored) {}
+        }
         new AlertDialog.Builder(this).setTitle("安装应用").setMessage(msg.toString())
                 .setPositiveButton("安装", (d, w) -> installApk(f, pkgName))
                 .setNeutralButton("删除安装包", (d, w) -> confirmDialog("删除", "删除 " + f.getName() + "？",
@@ -2467,6 +2475,11 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         if (pkgName != null) params.setAppPackageName(pkgName);
+        // Android 12+: ask system to skip confirmation for updates we own
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED); }
+            catch (Exception ignored) {}
+        }
         params.setSize(f.length());
         int sessionId = installer.createSession(params);
         PackageInstaller.Session session = installer.openSession(sessionId);
