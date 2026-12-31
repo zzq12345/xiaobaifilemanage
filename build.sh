@@ -20,7 +20,7 @@ mkdir -p build/compiled build/classes build/dex build/out
   -I "$ANDROID_JAR" \
   --manifest AndroidManifest.xml \
   --min-sdk-version 28 --target-sdk-version 28 \
-  --version-code 333 --version-name 3.3.3 \
+  --version-code 334 --version-name 3.3.4 \
   build/compiled/*.flat
 find src -name '*.java' > build/sources.txt
 "$JAVA_HOME/bin/javac" -encoding UTF-8 -source 8 -target 8 \
@@ -44,8 +44,8 @@ if [ ! -f release.keystore ]; then
 fi
 "$BT/apksigner" sign --ks release.keystore --ks-pass pass:tvfilemanager \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-  --key-pass pass:tvfilemanager --out 小白文件管理器-3.3.3.apk build/out/aligned.apk
-"$BT/apksigner" verify --verbose 小白文件管理器-3.3.3.apk
-"$BT/aapt2" dump badging 小白文件管理器-3.3.3.apk | sed -n '1,20p'
-ls -lh 小白文件管理器-3.3.3.apk
-sha256sum 小白文件管理器-3.3.3.apk
+  --key-pass pass:tvfilemanager --out 小白文件管理器-3.3.4.apk build/out/aligned.apk
+"$BT/apksigner" verify --verbose 小白文件管理器-3.3.4.apk
+"$BT/aapt2" dump badging 小白文件管理器-3.3.4.apk | sed -n '1,20p'
+ls -lh 小白文件管理器-3.3.4.apk
+sha256sum 小白文件管理器-3.3.4.apk
