@@ -1031,7 +1031,8 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         mediaActive = false;
         closeMenu();
         titleView.setText(title);
-        titleIcon.setImageResource(resId(scr.equals("home") ? "logo" : "title_back"));
+        titleIcon.setVisibility(scr.equals("home") ? View.VISIBLE : View.GONE);
+        if (scr.equals("home")) titleIcon.setImageResource(resId("logo"));
         pathView.setText(path == null ? "" : path);
         actionBar.setVisibility(View.VISIBLE);
         items.clear();
@@ -1082,7 +1083,8 @@ public class MainActivity extends Activity implements Servers.Callback, Download
         screen = scr;
         closeMenu();
         titleView.setText(title);
-        titleIcon.setImageResource(resId(scr.equals("home") ? "logo" : "title_back"));
+        titleIcon.setVisibility(scr.equals("home") ? View.VISIBLE : View.GONE);
+        if (scr.equals("home")) titleIcon.setImageResource(resId("logo"));
         pathView.setText(path == null ? "" : path);
         actionBar.setVisibility(scr.equals("photo") || scr.equals("video") ? View.GONE : View.VISIBLE);
         contentFrame.removeAllViews();
